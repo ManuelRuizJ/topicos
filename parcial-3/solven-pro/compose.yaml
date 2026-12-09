@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:18
+    container_name: solven-pro-db
+    environment:
+      POSTGRES_USER: solven
+      POSTGRES_PASSWORD: solven
+      POSTGRES_DB: solven_pro
+    ports:
+      - "5434:5432"
+    volumes:
+      - datos_pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solven -d solven_pro"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    container_name: solven-pro-api
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://solven:solven@db:5432/solven_pro
+      TZ: America/Mexico_City
+    ports:
+      - "8003:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: solven-pro-frontend
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - "3001:80"
+    depends_on:
+      - api
+
+volumes:
+  datos_pg:
+    name: solven-pro-db
